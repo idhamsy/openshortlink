@@ -27,3 +27,9 @@ SETUP_TOKEN=
 CLOUDFLARE_ACCOUNT_ID=
 # Create API token with "Account Analytics Read" permission: https://dash.cloudflare.com/profile/api-tokens
 CLOUDFLARE_API_TOKEN=
+
+# Salt for hashing visitor IPs in click analytics (recommended)
+# Generate with: openssl rand -hex 32
+# Without it, IPs are hashed unsalted, which is weaker (IPv4 can be brute-forced).
+# Changing it later only affects new clicks (unique-visitor counts restart from that point).
+IP_SALT=

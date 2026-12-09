@@ -428,7 +428,7 @@ async function trackClickAsync(
     } = extractUtmParams(url);
 
     const timestamp = Date.now();
-    const hashedIp = hashIpAddress(ipAddress);
+    const hashedIp = await hashIpAddress(ipAddress, env.IP_SALT);
     const date = formatDateForGrouping(timestamp, 'day');
     const referrerDomain = extractReferrerDomain(referrer);
 

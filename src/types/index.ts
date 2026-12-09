@@ -236,6 +236,7 @@ export interface Env {
   ANALYTICS: AnalyticsEngineDataset;
   CLOUDFLARE_ACCOUNT_ID?: string;
   CLOUDFLARE_API_TOKEN?: string;
+  IP_SALT?: string; // Secret salt for hashing visitor IPs in click analytics
   ACCESS_AUDIENCE_TAG?: string;
   JWT_SECRET?: string;
   ENVIRONMENT?: string;

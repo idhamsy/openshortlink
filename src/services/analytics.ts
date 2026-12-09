@@ -182,18 +182,38 @@ export function extractUtmParams(url: URL): {
   };
 }
 
-export function hashIpAddress(ip: string): string {
-  // Simple hash for privacy (in production, use proper hashing)
-  // This is a placeholder - implement proper hashing
-  // Use base64 encoding available in Workers runtime
-  const encoder = new TextEncoder();
-  const data = encoder.encode(ip);
-  // Simple hash - in production use crypto.subtle
-  const bytes = Array.from(data);
-  return bytes
-    .map((b: number) => b.toString(16).padStart(2, '0'))
-    .join('')
-    .substring(0, 16);
+let warnedMissingIpSalt = false;
+
+/**
+ * Pseudonymize a visitor IP before it is stored in Analytics Engine.
+ *
+ * Returns the first 16 hex chars (64 bits) of SHA-256(salt + ip). The output
+ * keeps the same length as the previous format, so the stored column does not
+ * change shape, but it can no longer be decoded back to the IP and two
+ * different IPs no longer collide on a shared prefix.
+ *
+ * `salt` should come from the IP_SALT secret. Without it the value is still a
+ * SHA-256 hash, but an unsalted hash of an IPv4 address can be brute-forced
+ * (there are only ~4.3 billion of them), so a warning is logged once.
+ */
+export async function hashIpAddress(ip: string, salt?: string): Promise<string> {
+  if (!ip || ip === 'unknown') {
+    return 'unknown';
+  }
+
+  if (!salt && !warnedMissingIpSalt) {
+    warnedMissingIpSalt = true;
+    console.warn(
+      '[ANALYTICS] IP_SALT is not set: visitor IPs are hashed without a salt. ' +
+        'Set it with `wrangler secret put IP_SALT` (e.g. openssl rand -hex 32).'
+    );
+  }
+
+  const data = new TextEncoder().encode(`${salt ?? ''}${ip}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest).slice(0, 8))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 /**
