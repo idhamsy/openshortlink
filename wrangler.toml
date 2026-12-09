@@ -52,6 +52,9 @@ FAILED_AUTH_WINDOW = "7200"    # Time window in seconds (60 = 1 minute for dev/t
 #   SETUP_TOKEN - Generated with: openssl rand -hex 32
 #   CLOUDFLARE_ACCOUNT_ID - Your Cloudflare account ID
 #   CLOUDFLARE_API_TOKEN - API token with "Account Analytics Read" permission
+#
+# Recommended secrets:
+#   IP_SALT - Salt for hashing visitor IPs in analytics. Generate with: openssl rand -hex 32
 
 
 

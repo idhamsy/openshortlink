@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Visitor IP hashing (privacy):** `hashIpAddress` did not hash. It hex-encoded the first 8 characters of the IP, so the stored value could be decoded back to an IP prefix (`190.25.123.45` → `190.25.1`), and different IPs that share that prefix were counted as one unique visitor. It now stores the first 16 hex chars of `SHA-256(IP_SALT + ip)`.
+
+### Upgrade notes
+- Set the new **`IP_SALT`** secret: `openssl rand -hex 32 | wrangler secret put IP_SALT`. Without it IPs are still hashed, but unsalted, and a warning is logged.
+- Clicks recorded before the upgrade keep the old value format, so unique-visitor counts for a range that spans the upgrade date are not comparable across it. Click totals are not affected.
+
+---
+
 ## [0.11.0] - 2026-10-07
 
 ### ⚠️ Behaviour changes to check before upgrading

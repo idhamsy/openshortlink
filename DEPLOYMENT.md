@@ -116,6 +116,9 @@ wrangler secret put CLOUDFLARE_ACCOUNT_ID
 # Set Cloudflare API token (if using Analytics Engine SQL API)
 wrangler secret put CLOUDFLARE_API_TOKEN
 # Paste your API token (needs "Account Analytics Read" permission)
+
+# Set the salt used to hash visitor IPs in click analytics (recommended)
+openssl rand -hex 32 | wrangler secret put IP_SALT
 ```
 
 **Important**: Secrets are encrypted and stored securely by Cloudflare. They persist across deployments.
@@ -191,6 +194,7 @@ After deployment, visit your worker URL to complete the initial setup:
 | `SETUP_TOKEN` | Initial setup token. **Keep it after setup:** since v0.10.1 it also encrypts users' MFA secrets (see below) | `wrangler secret put SETUP_TOKEN` |
 | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID | `wrangler secret put CLOUDFLARE_ACCOUNT_ID` |
 | `CLOUDFLARE_API_TOKEN` | API token for Analytics Engine | `wrangler secret put CLOUDFLARE_API_TOKEN` |
+| `IP_SALT` | Recommended. Secret salt for hashing visitor IPs (SHA-256) before they are stored in Analytics Engine. Without it IPs are hashed unsalted and a warning is logged. Changing it restarts unique-visitor counting from that point | `openssl rand -hex 32 \| wrangler secret put IP_SALT` |
 
 
 ## Updating Secrets
