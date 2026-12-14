@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [0.11.2] - unreleased
+## [0.11.2] - 2026-12-14
 
 ### Fixed
 - **`npm install` failed on a fresh clone** with `ERESOLVE could not resolve`. Recent `wrangler` 4.x releases require `@cloudflare/workers-types` v5, while this project still asked for v4. The project now uses `@cloudflare/workers-types` `^5.20261129.1`. It only provides type definitions, so the deployed worker is unchanged. Existing installs that already work need no action; if `npm install` failed for you, pull and run it again.
