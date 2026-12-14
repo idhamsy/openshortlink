@@ -32,4 +32,9 @@ describe('securityHeaders', () => {
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
     expect(res.headers.get('x-frame-options')).toBe('DENY');
   });
+
+  it('restricts form submissions to this origin (form-action does not fall back to default-src)', async () => {
+    const res = await app().request('/plain');
+    expect(res.headers.get('content-security-policy')).toContain("form-action 'self'");
+  });
 });

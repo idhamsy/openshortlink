@@ -65,6 +65,36 @@ describe('parseOgTags', () => {
   it('ignores meta tags with empty content', () => {
     expect(parseOgTags(`<meta property="og:title" content="">`).og_title).toBeUndefined();
   });
+
+  it('keeps an apostrophe inside a double-quoted value (issue #27)', () => {
+    const html = `<meta property="og:title" content="It's here"><meta property="og:description" content="Don't Panic">`;
+    const og = parseOgTags(html);
+    expect(og.og_title).toBe("It's here");
+    expect(og.og_description).toBe("Don't Panic");
+  });
+
+  it('keeps a double quote inside a single-quoted value', () => {
+    expect(parseOgTags(`<meta property='og:title' content='The "Best" Page'>`).og_title).toBe('The "Best" Page');
+  });
+
+  it('keeps a ">" inside a quoted value', () => {
+    expect(parseOgTags(`<meta property="og:title" content="A > B">`).og_title).toBe('A > B');
+  });
+
+  it('decodes numeric entities (WordPress-style)', () => {
+    const html = `<meta property="og:title" content="Don&#8217;t stop &#x2014; ever">`;
+    expect(parseOgTags(html).og_title).toBe('Don’t stop — ever');
+  });
+
+  it('decodes common named entities', () => {
+    const html = `<meta property="og:title" content="Tips &amp; Tricks &mdash; &ldquo;Vol. 2&rdquo; &hellip;">`;
+    expect(parseOgTags(html).og_title).toBe('Tips & Tricks — “Vol. 2” …');
+  });
+
+  it('leaves unknown and invalid entities as written', () => {
+    const html = `<meta property="og:title" content="&bogus; &#0; &#xD800; &#99999999;">`;
+    expect(parseOgTags(html).og_title).toBe('&bogus; &#0; &#xD800; &#99999999;');
+  });
 });
 
 describe('isPubliclyFetchableUrl', () => {

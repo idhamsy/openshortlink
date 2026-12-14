@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.11.1] - 2026-12-14
+
+Security fix. Recommended for everyone on 0.11.0 or earlier. No migration and no configuration change: pull and redeploy.
+
+### Security
+- **Stored HTML injection through tag names (GHSA-7wjv-7pmj-9c86, medium).** A tag name was written into the Links page tag filter without escaping, so any account allowed to manage tags could plant HTML (for example a fake "re-enter your password" form) that showed up for every other user of the same domain, including owners and admins. Tag names are now escaped there, like everywhere else. The search term in the API key picker's "no match" row is now escaped too.
+- **The default Content-Security-Policy now includes `form-action 'self'`.** `form-action` does not fall back to `default-src`, so before this an injected form could post to another site. Forms on the dashboard and login pages only submit to the same origin, so nothing changes for normal use.
+
+### Fixed
+- **Social Media Meta "Fetch from URL" cut titles at the first apostrophe** (`content="It's here"` became `It`) (#27). Values now run to the quote they opened with, a `>` inside a value no longer cuts it, and numeric entities (`&#8217;`, `&#x2014;`) and common named ones (`&mdash;`, `&rsquo;`, `&hellip;` …) are decoded. Pages that are not UTF-8 are still read as UTF-8.
+
+---
+
 ## [0.11.0] - 2026-10-07
 
 ### ⚠️ Behaviour changes to check before upgrading

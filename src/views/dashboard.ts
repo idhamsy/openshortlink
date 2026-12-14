@@ -3651,7 +3651,7 @@ export function dashboardHtml(csrfToken: string, nonce: string): string {
         item.className = 'dropdown-item';
         item.setAttribute('data-value', tag.id);
         item.style.cssText = 'padding: 0.5rem; cursor: pointer; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 0.5rem;';
-        item.innerHTML = '<span style="width: 12px; height: 12px; border-radius: 2px; background: ' + (tag.color || '#007bff') + '; display: inline-block;"></span><span>' + tag.name + '</span>';
+        item.innerHTML = '<span style="width: 12px; height: 12px; border-radius: 2px; background: ' + (tag.color || '#007bff') + '; display: inline-block;"></span><span>' + escapeHtml(tag.name) + '</span>';
         item.addEventListener('click', () => {
           document.getElementById('tag-filter').value = tag.id;
           document.getElementById('tag-filter-search').value = tag.name;
@@ -10610,7 +10610,7 @@ export function dashboardHtml(csrfToken: string, nonce: string): string {
       });
       
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--secondary-color);">No API keys found matching "' + searchTerm + '"</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem; color: var(--secondary-color);">No API keys found matching "' + escapeHtml(searchTerm) + '"</td></tr>';
         return;
       }
       

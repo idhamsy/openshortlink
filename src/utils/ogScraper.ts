@@ -22,21 +22,35 @@ const MAX_HTML_BYTES = 1_000_000; // only parse the first ~1MB of HTML
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 3;
 
+// Named entities that show up in real-world meta content (WordPress and CMS output).
+// Anything not listed is left as written.
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  ndash: '–', mdash: '—', hellip: '…', bull: '•', middot: '·',
+  lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„',
+  laquo: '«', raquo: '»', copy: '©', reg: '®', trade: '™',
+  euro: '€', pound: '£', yen: '¥', cent: '¢', deg: '°', times: '×',
+};
+
+function decodeCodePoint(cp: number, original: string): string {
+  // Leave invalid code points (out of range, lone surrogates, NUL) exactly as written.
+  if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return original;
+  return String.fromCodePoint(cp);
+}
+
 /**
- * Decode the handful of HTML entities that commonly appear in meta content.
+ * Decode HTML entities in meta content: numeric (&#8217; / &#x2019;) and common named ones.
  * We decode here so the value is stored raw; the render layer re-escapes via escapeHtml.
  */
 function decodeEntities(value: string): string {
   // Single left-to-right pass: chaining sequential .replace() calls would let an
   // earlier replacement's output be re-matched by a later one (e.g. "&amp;lt;" ->
   // "&lt;" -> "<"). Matching each entity once avoids that double-unescape.
-  return value.replace(/&(?:amp|lt|gt|quot|#0*39|#x27);/gi, (match) => {
-    const e = match.toLowerCase();
-    if (e === '&amp;') return '&';
-    if (e === '&lt;') return '<';
-    if (e === '&gt;') return '>';
-    if (e === '&quot;') return '"';
-    return "'"; // &#39; / &#039; / &#x27;
+  return value.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,8}));/gi, (match, dec, hex, name) => {
+    if (dec !== undefined) return decodeCodePoint(parseInt(dec, 10), match);
+    if (hex !== undefined) return decodeCodePoint(parseInt(hex, 16), match);
+    const named = NAMED_ENTITIES[String(name).toLowerCase()];
+    return named ?? match;
   });
 }
 
@@ -164,9 +178,11 @@ export function parseOgTags(html: string): ScrapedOgMeta {
   const result: ScrapedOgMeta = {};
   const head = html.slice(0, MAX_HTML_BYTES);
 
-  const metaTagRegex = /<meta\b[^>]*>/gi;
-  const keyRegex = /(?:property|name)\s*=\s*["']([^"']+)["']/i;
-  const contentRegex = /content\s*=\s*["']([^"']*)["']/i;
+  // A quoted attribute value may contain the other quote character and ">", so each
+  // value runs to the quote it opened with (e.g. content="It's here" keeps the apostrophe).
+  const metaTagRegex = /<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+  const keyRegex = /(?:property|name)\s*=\s*(["'])(.+?)\1/i;
+  const contentRegex = /content\s*=\s*(["'])([\s\S]*?)\1/i;
 
   const tags = head.match(metaTagRegex) || [];
   for (const tag of tags) {
@@ -174,8 +190,8 @@ export function parseOgTags(html: string): ScrapedOgMeta {
     const contentMatch = tag.match(contentRegex);
     if (!keyMatch || !contentMatch) continue;
 
-    const key = keyMatch[1].trim().toLowerCase();
-    const content = decodeEntities(contentMatch[1].trim());
+    const key = keyMatch[2].trim().toLowerCase();
+    const content = decodeEntities(contentMatch[2].trim());
     if (!content) continue;
 
     switch (key) {
